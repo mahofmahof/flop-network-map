@@ -1,0 +1,12 @@
+{
+  "name": "flop-network-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "update-data": "node scripts/collect_data.mjs"
+  },
+  "dependencies": {
+    "@polkadot/api": "^16.5.4"
+  }
+}
