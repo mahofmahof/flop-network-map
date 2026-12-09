@@ -185,8 +185,9 @@ async function main() {
     r.country = geo?.country === 'Türkiye' ? 'Turkey' : (geo?.country || null);
     r.countryCode = geo?.countryCode || null;
     r.city = geo?.city || null;
-    r.lat = geo?.lat ?? null;
-    r.lon = geo?.lon ?? null;
+    // Round to 1 decimal (~11 km city-level) for operator privacy
+    r.lat = geo?.lat != null ? Math.round(geo.lat * 10) / 10 : null;
+    r.lon = geo?.lon != null ? Math.round(geo.lon * 10) / 10 : null;
     r.isp = geo?.isp || geo?.org || null;
     r.provider = normalizeProvider(r.providerRegion, r.isp);
   }
