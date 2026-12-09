@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOP Testnet — Validator &amp; Decentralization Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0e1420;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .header-links a {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: 0.85rem;
+      margin-left: 14px;
+    }
+    .header-links a:hover { text-decoration: underline; }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 24px 40px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    #map {
+      height: 500px;
+      width: 100%;
+      background: #090d14;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .stats-body {
+      padding: 14px 16px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .bar-row {
+      margin-bottom: 10px;
+    }
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--blue));
+      border-radius: 999px;
+    }
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    input, select {
+      background: #0b0f17;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+    input { flex: 1; min-width: 220px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      background: #0e1420;
+    }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .b-active { background: rgba(16,185,129,0.15); color: #34d399; }
+    .b-intake { background: rgba(56,189,248,0.14); color: #7dd3fc; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🌐 FLOP Testnet — Validator &amp; Decentralization Map</h1>
+      <p id="subtitle">Loading public operator applications, Flopscan &amp; on-chain data...</p>
+    </div>
+    <div class="header-links">
+      <a href="https://testnet.flopscan.io/validators" target="_blank" rel="noopener">Flopscan</a>
+      <a href="https://github.com/flop-labs/network" target="_blank" rel="noopener">flop-labs/network</a>
+      <a href="https://github.com/mahofmahof/flop-val-doctor" target="_blank" rel="noopener">flop-val-doctor</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Active Validators (On-Chain)</div><div class="kpi-val" id="kpi-active">—</div></div>
+      <div class="kpi"><div class="kpi-label">Tracked Applications</div><div class="kpi-val" id="kpi-apps">—</div></div>
+      <div class="kpi"><div class="kpi-label">Geolocated Nodes</div><div class="kpi-val" id="kpi-geo">—</div></div>
+      <div class="kpi"><div class="kpi-label">Countries Represented</div><div class="kpi-val" id="kpi-countries">—</div></div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-head">
+          <span>Geographic Distribution (Public IPs)</span>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--green)"></i>Active Set</span>
+            <span><i class="dot" style="background: var(--blue)"></i>Intake / Candidate</span>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Decentralization Breakdown</span></div>
+        <div class="stats-body">
+          <div class="section-title" style="margin-top:0">Top Countries</div>
+          <div id="country-bars"></div>
+          <div class="section-title">Top Hosting Providers</div>
+          <div id="provider-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <input id="search" type="text" placeholder="Search team, MAHOF, city, country, SS58 address, or issue #..." />
+        <select id="filter-status">
+          <option value="all">All Statuses</option>
+          <option value="active">Active Set Only</option>
+          <option value="intake">Intake / Candidate</option>
+        </select>
+        <select id="filter-country">
+          <option value="all">All Countries</option>
+        </select>
+        <select id="filter-provider">
+          <option value="all">All Providers</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Issue</th>
+              <th>Team / Identity</th>
+              <th>Status</th>
+              <th>Location</th>
+              <th>Provider / ISP</th>
+              <th>Address</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const map = L.map('map', { worldCopyJump: true }).setView([30, 15], 2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 18
+    }).addTo(map);
+
+    const cluster = L.markerClusterGroup({ maxClusterRadius: 35 });
+    map.addLayer(cluster);
+
+    let allRecords = [];
+
+    function renderBars(elId, countsObj, total) {
+      const el = document.getElementById(elId);
+      const sorted = Object.entries(countsObj).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const max = sorted[0]?.[1] || 1;
+      el.innerHTML = sorted.map(([name, count]) => `
+        <div class="bar-row">
+          <div class="bar-top"><span>${name}</span><span>${count} (${Math.round((count / total) * 100)}%)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((count / max) * 100)}%"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderFiltered() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const st = document.getElementById('filter-status').value;
+      const co = document.getElementById('filter-country').value;
+      const pr = document.getElementById('filter-provider').value;
+
+      const filtered = allRecords.filter((r) => {
+        if (st === 'active' && !r.isActive) return false;
+        if (st === 'intake' && r.isActive) return false;
+        if (co !== 'all' && r.country !== co) return false;
+        if (pr !== 'all' && r.provider !== pr) return false;
+        if (q) {
+          const hay = `${r.issueNumber} ${r.teamId} ${r.displayName || ''} ${r.githubUser || ''} ${r.country || ''} ${r.city || ''} ${r.provider || ''} ${r.address || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      cluster.clearLayers();
+      for (const r of filtered) {
+        if (r.lat === null || r.lon === null) continue;
+        const color = r.isActive ? '#10b981' : '#38bdf8';
+        const marker = L.circleMarker([r.lat, r.lon], {
+          radius: r.isActive ? 7 : 5,
+          color: '#0b0f17',
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.9,
+        });
+        const label = r.displayName ? `${r.displayName} (${r.teamId})` : r.teamId;
+        marker.bindPopup(`
+          <strong>${label}</strong><br/>
+          Issue: <a href="${r.issueUrl}" target="_blank">#${r.issueNumber}</a><br/>
+          Status: <b>${r.isActive ? 'Active Validator' : 'Intake / Candidate'}</b><br/>
+          Location: ${r.city || '?'}, ${r.country || '?'}<br/>
+          Provider: ${r.provider}${r.isp ? ` (${r.isp})` : ''}<br/>
+          ${r.stakeFlop ? `Stake: ${r.stakeFlop.toLocaleString()} FLOP<br/>` : ''}
+          ${r.address ? `<span style="font-family:monospace;font-size:11px">${r.address.slice(0,12)}...${r.address.slice(-6)}</span>` : ''}
+        `);
+        cluster.addLayer(marker);
+      }
+
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = filtered.slice(0, 300).map((r) => `
+        <tr>
+          <td><a href="${r.issueUrl}" target="_blank" rel="noopener">#${r.issueNumber}</a></td>
+          <td><b>${r.displayName || r.teamId}</b>${r.displayName && r.displayName !== r.teamId ? ` <span style="color:var(--muted)">(${r.teamId})</span>` : ''}</td>
+          <td><span class="badge ${r.isActive ? 'b-active' : 'b-intake'}">${r.isActive ? 'Active' : 'Intake'}</span></td>
+          <td>${r.city ? `${r.city}, ` : ''}${r.country || '—'}</td>
+          <td>${r.provider}</td>
+          <td class="mono">${r.address ? `${r.address.slice(0,8)}…${r.address.slice(-6)}` : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    fetch('./data/validators.json')
+      .then((r) => r.json())
+      .then((data) => {
+        allRecords = data.records || [];
+        document.getElementById('subtitle').textContent = `Updated ${new Date(data.generatedAt).toUTCString()} • Source: flop-labs/network, Flopscan & on-chain RPC`;
+        document.getElementById('kpi-active').textContent = data.activeValidatorsOnChain;
+        document.getElementById('kpi-apps').textContent = data.trackedValidatorApplications;
+        document.getElementById('kpi-geo').textContent = data.geolocatedCount;
+        document.getElementById('kpi-countries').textContent = Object.keys(data.countryCounts || {}).length;
+
+        renderBars('country-bars', data.countryCounts || {}, data.geolocatedCount || 1);
+        renderBars('provider-bars', data.providerCounts || {}, data.trackedValidatorApplications || 1);
+
+        const cSel = document.getElementById('filter-country');
+        Object.keys(data.countryCounts || {}).sort().forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c; opt.textContent = `${c} (${data.countryCounts[c]})`;
+          cSel.appendChild(opt);
+        });
+
+        const pSel = document.getElementById('filter-provider');
+        Object.keys(data.providerCounts || {}).sort().forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p; opt.textContent = `${p} (${data.providerCounts[p]})`;
+          pSel.appendChild(opt);
+        });
+
+        ['search', 'filter-status', 'filter-country', 'filter-provider'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', renderFiltered);
+          document.getElementById(id).addEventListener('change', renderFiltered);
+        });
+
+        renderFiltered();
+      });
+  </script>
+</body>
+</html>
