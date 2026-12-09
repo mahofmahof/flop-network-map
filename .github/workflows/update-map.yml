@@ -1,0 +1,39 @@
+name: Update FLOP Network Map Data
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # Daily at 06:00 UTC (09:00 TRT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Collect latest FLOP validator data
+        run: node scripts/collect_data.mjs
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet data/validators.json; then
+            echo "No changes in data/validators.json"
+            exit 0
+          fi
+          git add data/validators.json
+          git commit -m "chore: daily FLOP validator map data update"
+          git push
