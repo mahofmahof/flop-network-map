@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApiPromise, WsProvider } from '@polkadot/api';
 
-const OUT_FILE = path.resolve('G:/xpow/flop-network-map/data/validators.json');
+const OUT_FILE = path.resolve(process.cwd(), 'data/validators.json');
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
 
 const PRIVATE_IP_RE = /^(10\.|127\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|0\.|169\.254\.)/;
